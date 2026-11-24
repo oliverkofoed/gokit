@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math"
 	"reflect"
+	"sort"
 	"strconv"
 	"strings"
 )
@@ -214,7 +215,15 @@ func validateSchema(node *schemaNode, value any, path string) []string {
 			}
 		}
 		valueSchema, isMap := node.AdditionalProperties.(*schemaNode)
-		for key, v := range m {
+		// in key order, so the same arguments always get the same message (a model's
+		// conversation, and recordings of it, depend on it)
+		keys := make([]string, 0, len(m))
+		for key := range m {
+			keys = append(keys, key)
+		}
+		sort.Strings(keys)
+		for _, key := range keys {
+			v := m[key]
 			if child, ok := node.Properties[key]; ok {
 				errs = append(errs, validateSchema(child, v, path+"."+key)...)
 				continue
